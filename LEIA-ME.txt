@@ -1,0 +1,10 @@
+CONTA A CONTA — ATUALIZAÇÃO COM MISTÉRIOS
+
+O index.html contém a versão atualizada do aplicativo, com o mistério contemplado e sua referência bíblica/fruto visíveis durante toda a dezena.
+
+Para atualizar o site na Vercel:
+1. Entre no painel da Vercel e abra o projeto conta-a-conta-pacote-configurado.
+2. Faça um novo deploy usando este pacote (ou substitua o index.html no repositório conectado e faça novo deploy).
+3. Aguarde o deploy terminar e abra o endereço do site para testar.
+
+O banco de dados já configurado anteriormente não precisa ser recriado para esta alteração visual.
