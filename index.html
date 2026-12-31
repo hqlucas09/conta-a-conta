@@ -23,6 +23,17 @@ button:disabled{opacity:.4}
 .person{padding:12px;border-bottom:1px solid #383838}
 .prayer{text-align:center;font-size:18px;line-height:1.7;white-space:pre-line}
 .mystery{text-align:center;color:#d7ad70;font-size:14px;margin:12px 0}
+.saints{
+ text-align:center;
+ color:#d7ad70;
+ font-size:14px;
+ line-height:1.6;
+ margin:18px 0 8px;
+ padding:14px 10px;
+ background:#29251f;
+ border:1px solid #51412c;
+ border-radius:10px;
+}
 .progress{height:6px;background:#333;border-radius:8px;overflow:hidden}
 .progress div{height:100%;background:#c49a5b;width:0}
 .actions{display:flex;gap:10px}
@@ -95,6 +106,7 @@ button:disabled{opacity:.4}
   <div class="mystery" id="nomeMisterio"></div>
   <h2 id="titulo" style="text-align:center"></h2>
   <p class="prayer" id="texto"></p>
+  <div id="intercessaoSantos" class="saints hidden"></div>
   <p style="text-align:center;color:#d7ad70" id="responsavel"></p>
   <div class="actions">
    <button class="secondary" onclick="mover(-1)">Voltar</button>
@@ -113,8 +125,6 @@ button:disabled{opacity:.4}
    ================================================= */
 
 const SUPABASE_URL="https://hybnoyvuizthoynhxfex.supabase.co";
-
-/* COLE AQUI SUA CHAVE PUBLISHABLE ATUAL */
 const SUPABASE_KEY="sb_publishable_hZqL1eLtwgvheRjxxwKhaw_eZlLxz96";
 
 const db=window.supabase.createClient(
@@ -171,27 +181,121 @@ gloriosos:[
 };
 
 /* =================================================
+   SANTOS PARA INTERCESSÃO
+   Dois santos diferentes por dezena.
+   A seleção muda diariamente e é igual para todos
+   os participantes da mesma sala.
+   ================================================= */
+
+const santos=[
+"São José",
+"Santa Teresinha do Menino Jesus",
+"São Francisco de Assis",
+"Santa Rita de Cássia",
+"São Padre Pio",
+"Santo Antônio de Pádua",
+"Santa Faustina Kowalska",
+"São João Paulo II",
+"Santa Teresa de Calcutá",
+"São João Bosco",
+"Santa Clara de Assis",
+"São Carlo Acutis",
+"Santa Dulce dos Pobres",
+"São Bento",
+"Santa Catarina de Sena",
+"São Domingos de Gusmão",
+"Santa Gianna Beretta Molla",
+"São Luís Maria Grignion de Montfort",
+"Santa Mônica",
+"São Miguel Arcanjo",
+"Santa Bernadette Soubirous",
+"São Vicente de Paulo",
+"Santa Isabel da Hungria",
+"São Francisco Xavier",
+"Santa Edith Stein",
+"São João da Cruz",
+"Santa Inês",
+"São Tomás de Aquino",
+"Santa Helena",
+"São Maximiliano Kolbe"
+];
+
+/* Gera uma seleção igual em todos os aparelhos
+   e que muda conforme o dia. */
+
+function obterSantosDoDia(){
+
+ const agora=new Date();
+
+ const data=
+  agora.getFullYear()+"-"+
+  String(agora.getMonth()+1).padStart(2,"0")+"-"+
+  String(agora.getDate()).padStart(2,"0");
+
+ let seed=0;
+
+ for(let i=0;i<data.length;i++){
+  seed=(seed*31+data.charCodeAt(i))>>>0;
+ }
+
+ function aleatorio(){
+  seed=(seed*1664525+1013904223)>>>0;
+  return seed/4294967296;
+ }
+
+ const lista=[...santos];
+
+ for(let i=lista.length-1;i>0;i--){
+  const j=Math.floor(aleatorio()*(i+1));
+  [lista[i],lista[j]]=[lista[j],lista[i]];
+ }
+
+ return lista.slice(0,10);
+}
+
+function santosDaDezena(dezena){
+
+ const lista=obterSantosDoDia();
+ const inicio=(dezena-1)*2;
+
+ return [
+  lista[inicio],
+  lista[inicio+1]
+ ];
+}
+
+/* =================================================
    ORAÇÕES
    ================================================= */
 
 const oracoes={
-sinal:"Em nome do Pai, do Filho e do Espírito Santo. Amém.",
 
-oferecimento:"Divino Jesus, nós vos oferecemos este terço que vamos rezar, meditando nos mistérios da nossa redenção. Concedei-nos, pela intercessão de Maria, vossa Mãe Santíssima, as virtudes necessárias para bem rezá-lo e a graça de ganharmos as indulgências desta santa devoção. Amém.",
+sinal:
+"Pelo sinal da Santa Cruz, livrai-nos, Deus, Nosso Senhor, dos nossos inimigos. Em nome do Pai, e do Filho, e do Espírito Santo. Amém.",
 
-credo:"Creio em Deus Pai todo-poderoso, criador do céu e da terra; e em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo poder do Espírito Santo; nasceu da Virgem Maria; padeceu sob Pôncio Pilatos, foi crucificado, morto e sepultado; desceu à mansão dos mortos; ressuscitou ao terceiro dia; subiu aos céus; está sentado à direita de Deus Pai todo-poderoso, donde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo, na santa Igreja Católica, na comunhão dos santos, na remissão dos pecados, na ressurreição da carne e na vida eterna. Amém.",
+oferecimento:
+"Divino Jesus, nós Vos oferecemos este terço que vamos rezar, meditando nos mistérios da nossa Redenção. Concedei-nos, por intercessão da Virgem Maria, Mãe de Deus e nossa Mãe, as virtudes que nos são necessárias para bem rezá-lo e a graça de ganharmos as indulgências desta santa devoção.\n\nOferecemos particularmente, em desagravo dos pecados cometidos contra o Santíssimo Coração de Jesus e Imaculado Coração de Maria, pela paz do mundo, pela conversão dos pecadores, pelas almas do Purgatório, pelas intenções do Santo Padre, pelo aumento e santificação do Clero, pelo nosso vigário, pela santificação das famílias, pelas missões, pelos doentes, pelos agonizantes, por todos aqueles que pediram nossas orações, pelo nosso país e por todas as nossas intenções particulares.",
 
-pai:"Pai nosso que estais nos céus, santificado seja o vosso nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje; perdoai-nos as nossas ofensas, assim como nós perdoamos a quem nos tem ofendido; e não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.",
+credo:
+"Creio em Deus Pai todo-poderoso, criador do céu e da terra; e em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo poder do Espírito Santo; nasceu da Virgem Maria; padeceu sob Pôncio Pilatos, foi crucificado, morto e sepultado; desceu à mansão dos mortos; ressuscitou ao terceiro dia; subiu aos céus; está sentado à direita de Deus Pai todo-poderoso, donde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo, na santa Igreja Católica, na comunhão dos santos, na remissão dos pecados, na ressurreição da carne e na vida eterna. Amém.",
 
-ave:"Ave Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres e bendito é o fruto do vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.",
+pai:
+"Pai nosso que estais nos céus, santificado seja o vosso nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje; perdoai-nos as nossas ofensas, assim como nós perdoamos a quem nos tem ofendido; e não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.",
 
-gloria:"Glória ao Pai, ao Filho e ao Espírito Santo. Como era no princípio, agora e sempre. Amém.",
+ave:
+"Ave Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres e bendito é o fruto do vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.",
 
-fatima:"Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o céu e socorrei principalmente as que mais precisarem.",
+gloria:
+"Glória ao Pai, ao Filho e ao Espírito Santo. Como era no princípio, agora e sempre. Amém.",
 
-agradecimento:"Infinitas graças vos damos, soberana Rainha, pelos benefícios que todos os dias recebemos de vossas mãos liberais. Dignai-vos agora e para sempre tomar-nos debaixo do vosso poderoso amparo e, para mais vos agradecer, vos saudamos com uma Salve-Rainha.",
+fatima:
+"Ó meu Bom Jesus, perdoai-nos e livrai-nos do fogo do inferno e levai as almas todas para o céu e socorrei principalmente aquelas que mais precisarem da vossa infinita misericórdia. Abençoai o Santo Padre Papa Leão, o nosso arcebispo Dom Geremias e todo o clero e santificai as nossas famílias e as famílias do mundo inteiro e dai-nos a paz.",
 
-salve:"Salve, Rainha, mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro, mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém."
+agradecimento:
+"Infinitas graças vos damos, soberana Rainha, pelos benefícios que todos os dias recebemos de vossas mãos liberais. Dignai-vos agora e para sempre tomar-nos debaixo do vosso poderoso amparo e, para mais vos agradecer, vos saudamos com uma Salve-Rainha.",
+
+salve:
+"Salve, Rainha, mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro, mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém."
 };
 
 /* =================================================
@@ -227,6 +331,7 @@ function escapar(s){
    ================================================= */
 
 function montarEtapas(){
+
  etapas=[];
 
  etapas.push({
@@ -290,9 +395,10 @@ function montarEtapas(){
   });
 
   etapas.push({
-   titulo:"Ó meu Jesus",
+   titulo:"Ó meu Bom Jesus",
    texto:oracoes.fatima,
-   grupo:d
+   grupo:d,
+   santos:santosDaDezena(d)
   });
  }
 
@@ -389,7 +495,6 @@ async function entrarSala(){
 
   const tokenSalvo=localStorage.getItem("conta_token_"+codigo);
 
-  /* Tenta recuperar a identificação anterior */
   if(tokenSalvo){
 
    const consulta=await db.rpc("consultar_sala",{
@@ -408,7 +513,6 @@ async function entrarSala(){
    }
   }
 
-  /* Se não existe token válido, cadastra participante */
   const {data,error}=await db.rpc("entrar_sala",{
    p_codigo:codigo,
    p_nome:nome
@@ -437,7 +541,6 @@ async function entrarSala(){
     : [data.participante]
   });
 
-  /* Atualiza a lista real de participantes pelo servidor */
   await consultarSala();
 
   mensagem("Vc entrou na sala!");
@@ -534,7 +637,6 @@ function atualizarTela(){
  const admin=participante.administrador===true;
  const iniciado=!!estado.m;
 
- /* Configuração só aparece antes de iniciar */
  document.getElementById("configuracao").classList.toggle(
   "hidden",
   !admin||iniciado
@@ -543,7 +645,6 @@ function atualizarTela(){
  document.getElementById("misterio").value=estado.m||"gozosos";
  document.getElementById("modo").value=estado.modo||"dezena";
 
- /* Antes do início, esconde a tela de oração */
  if(!iniciado){
 
   document.getElementById("rezo").classList.add("hidden");
@@ -702,6 +803,23 @@ function mostrarEtapa(){
    ?`Mistério ${q.grupo}: ${nomes[q.grupo-1]}`
    :"";
 
+ const intercessao=document.getElementById("intercessaoSantos");
+
+ if(q.santos){
+
+  intercessao.textContent=
+   "Também pedimos a intercessão de:\n"+
+   q.santos[0]+" e "+q.santos[1]+".\n"+
+   "Rogai por nós!";
+
+  intercessao.classList.remove("hidden");
+
+ }else{
+
+  intercessao.textContent="";
+  intercessao.classList.add("hidden");
+ }
+
  const idResponsavel=indiceResponsavel(i);
 
  const dono=listaParticipantes.find(
@@ -716,7 +834,6 @@ function mostrarEtapa(){
 
 /* =================================================
    AVANÇAR E VOLTAR
-   A autorização é conferida pelo Supabase
    ================================================= */
 
 async function mover(direcao){
