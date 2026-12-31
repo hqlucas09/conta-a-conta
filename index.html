@@ -1,230 +1,409 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Terço em grupo</title>
-<meta name="claude:search" content="Aplicativo para rezar o terço em grupo. Mostra os mistérios do dia, guarda os nomes de quem reza, divide as orações e acompanha a oração atual, conta por conta.">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#eef2f8;--card:#fff;--ink:#16264a;--soft:#56658a;--blue:#24488f;--on:#fff;--gold:#b8892c;--line:#cdd6e8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1730;--card:#17223f;--ink:#eef1fa;--soft:#a7b3d1;--blue:#8fb0f5;--on:#0e1730;--gold:#e0b65a;--line:#2d3b62;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0e1730;--card:#17223f;--ink:#eef1fa;--soft:#a7b3d1;--blue:#8fb0f5;--on:#0e1730;--gold:#e0b65a;--line:#2d3b62;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Alegreya Sans',system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:20px 16px 32px}
-h1,h2{font-family:Alegreya,Georgia,serif;line-height:1.2;margin:0 0 6px}
-p{margin:0 0 12px}.soft{color:var(--soft)}
-section{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
-button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);min-width:0}
-button{cursor:pointer}.pri{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:700}
-button:disabled{opacity:.4}
-.row{display:flex;gap:8px}.row>input,.row>select,.row>.pri{flex:1}
-ul{list-style:none;padding:0;margin:10px 0}
-li{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
-.beads{display:flex;gap:5px;margin:8px 0 14px}
-.beads i{flex:1;aspect-ratio:1;max-width:26px;border-radius:50%;border:2px solid var(--gold)}
-.beads i.f{background:var(--gold)}
-.quem{font:700 28px Alegreya,Georgia,serif;color:var(--blue)}
-.texto{font:20px/1.55 Alegreya,Georgia,serif;white-space:pre-line}
-.resp{border-left:3px solid var(--gold);padding-left:12px}
-.misterio-card{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;margin:12px 0 16px}
-.misterio-card .rotulo{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:0 0 4px}
-.misterio-card h3{font:700 21px/1.25 Alegreya,Georgia,serif;margin:0 0 6px;color:var(--blue)}
-.misterio-card p{margin:0}
-progress{width:100%;accent-color:var(--blue)}
-[hidden]{display:none!important}
-</style></head><body><main>
-<header style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><svg width="60" height="78" viewBox="0 0 60 78" role="img" aria-label="Logo Conta a Conta" fill="none" stroke-linecap="round"><circle cx="30" cy="26" r="22" style="stroke:var(--blue)" stroke-width="7" stroke-dasharray="0 11.52"/><path d="M30 49v26M22 58h16" style="stroke:var(--gold)" stroke-width="5"/><path d="M22 34V19l8 9 8-9v15" style="stroke:var(--gold)" stroke-width="3.5" stroke-linejoin="round"/></svg><div><h1 style="margin:0">Conta a Conta</h1><span class="soft">O terço rezado em grupo</span></div></header><p class="soft" id="net" role="status">Conectando…</p>
-<p class="soft" id="dia"></p>
 
-<section id="salas">
-<h2>Sala do terço</h2>
-<p class="soft" id="salaStatus">Crie uma sala ou entre com o código compartilhado.</p>
-<div class="row" style="margin:10px 0">
-<button class="pri" id="criarSala">Criar sala</button>
-</div>
-<form class="row" id="entrarSala">
-<input id="codigoSala" placeholder="Código da sala" maxlength="10" aria-label="Código da sala" autocapitalize="characters">
-<button class="pri">Entrar</button>
-</form>
-<p class="soft" id="codigoAtual" hidden></p>
-</section>
-
-<div id="setup">
-<section><h2>Mistérios</h2><select id="mist" style="width:100%"></select></section>
-<section><h2>Quem vai rezar</h2>
-<form class="row" id="add"><input id="nome" placeholder="Nome" aria-label="Nome" maxlength="30"><button class="pri" style="flex:0 0 auto">Adicionar</button></form>
-<ul id="lista"></ul></section>
-<section><h2>Como dividir</h2>
-<select id="modo" style="width:100%">
-<option value="dezena">Uma dezena para cada pessoa</option>
-<option value="oracao">Alternar a cada oração (dezena de Ave-Marias junta)</option>
-<option value="ave">Alternar a cada Ave-Maria</option></select></section>
-<section class="row"><button class="pri" id="comecar">Começar o terço</button><button id="continuar" hidden>Continuar</button></section>
-</div>
-
-<div id="reza" hidden>
-<progress id="prog" aria-label="Progresso do terço"></progress>
-<section>
-<p class="soft" id="parte"></p>
-<div class="misterio-card" id="misterioAtual" hidden><p class="rotulo">Nesta dezena contemplamos</p><h3 id="nomeMisterio"></h3><p class="soft" id="meditacaoMisterio"></p></div>
-<h2 id="titulo"></h2>
-<div class="beads" id="contas"></div>
-<p class="soft" style="margin:0">Agora reza</p><div class="quem" id="quem"></div>
-<p class="soft" id="prox"></p>
-<p class="texto" id="t1"></p><p class="texto resp" id="t2"></p>
-<label class="soft">Trocar quem reza esta: <select id="troca"></select></label>
-</section>
-<section class="row"><button id="volta">Voltar</button><button class="pri" id="avanca">Próxima</button></section>
-<button id="sair">Pessoas e divisão</button>
-</div>
-</main>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conta a Conta</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#f5f0e8;font-family:Arial,sans-serif;padding:20px}
+main{max-width:520px;margin:auto}
+h1{text-align:center;font-size:32px;margin:22px 0 5px}
+.sub{text-align:center;color:#aaa;margin-bottom:28px}
+.card{background:#1d1d1d;border:1px solid #393939;border-radius:16px;padding:20px;margin:14px 0}
+input,select,button{width:100%;padding:14px;border-radius:10px;border:1px solid #444;background:#292929;color:white;font-size:16px;margin:7px 0}
+button{background:#bd955b;color:#17120c;font-weight:bold;border:0;cursor:pointer}
+button.secondary{background:#353535;color:white}
+button:disabled{opacity:.4}
+.hidden{display:none!important}
+.small{font-size:13px;color:#aaa}
+.code{font-size:30px;letter-spacing:5px;text-align:center;font-weight:bold;color:#e5bd7e}
+.person{padding:12px;border-bottom:1px solid #383838}
+.prayer{text-align:center;font-size:18px;line-height:1.7;white-space:pre-line}
+.mystery{text-align:center;color:#d7ad70;font-size:14px;margin:12px 0}
+.progress{height:6px;background:#333;border-radius:8px;overflow:hidden}
+.progress div{height:100%;background:#c49a5b;width:0}
+.actions{display:flex;gap:10px}
+.actions button{flex:1}
+#mensagem{color:#e5bd7e;text-align:center;white-space:pre-line}
+</style>
+</head>
+<body>
+<main>
+<h1>Conta a Conta</h1>
+<p class="sub">Um só coração, muitas vozes.</p>
+
+<section id="inicio">
+ <div class="card">
+  <h3>Criar uma sala</h3>
+  <p class="small">Vc será o administrador e o primeiro participante.</p>
+  <input id="nomeCriar" maxlength="30" placeholder="Seu nome">
+  <button id="btnCriar" onclick="criarSala()">Criar sala</button>
+ </div>
+ <div class="card">
+  <h3>Entrar em uma sala</h3>
+  <input id="codigoEntrar" maxlength="8" placeholder="Código da sala">
+  <input id="nomeEntrar" maxlength="30" placeholder="Seu nome">
+  <button id="btnEntrar" onclick="entrarSala()">Entrar</button>
+ </div>
+</section>
+
+<section id="sala" class="hidden">
+ <div class="card">
+  <p class="small">CÓDIGO DA SALA</p>
+  <div class="code" id="codigoTela"></div>
+  <p class="small">Compartilhe o código com quem vai rezar.</p>
+  <button class="secondary" onclick="copiarCodigo()">Copiar código</button>
+  <p class="small" id="meuPerfil"></p>
+ </div>
+
+ <div class="card">
+  <h3>Participantes</h3>
+  <div id="participantes"></div>
+ </div>
+
+ <div class="card" id="configuracao">
+  <h3>Preparar o terço</h3>
+  <p class="small">Escolha os mistérios e como as orações serão divididas.</p>
+  <label>Mistérios</label>
+  <select id="misterio">
+   <option value="gozosos">Gozosos — segunda e sábado</option>
+   <option value="luminosos">Luminosos — quinta-feira</option>
+   <option value="dolorosos">Dolorosos — terça e sexta</option>
+   <option value="gloriosos">Gloriosos — quarta-feira e domingo</option>
+  </select>
+  <label>Divisão das orações</label>
+  <select id="modo">
+   <option value="dezena">Uma pessoa por dezena</option>
+   <option value="oracao">Uma pessoa por oração</option>
+   <option value="ave">Uma pessoa por Ave-Maria</option>
+  </select>
+  <button onclick="comecar()">Começar o terço</button>
+ </div>
+
+ <div class="card hidden" id="rezo">
+  <div class="progress"><div id="barra"></div></div>
+  <p class="small" id="contador"></p>
+  <div class="mystery" id="nomeMisterio"></div>
+  <h2 id="titulo" style="text-align:center"></h2>
+  <p class="prayer" id="texto"></p>
+  <p style="text-align:center;color:#d7ad70" id="responsavel"></p>
+  <div class="actions">
+   <button class="secondary" onclick="mover(-1)">Voltar</button>
+   <button onclick="mover(1)">Próxima</button>
+  </div>
+ </div>
+</section>
+<p id="mensagem"></p>
+</main>
+
 <script>
-const M={Gozosos:["A anunciação do anjo a Maria","A visita de Maria a Isabel","O nascimento de Jesus em Belém","A apresentação de Jesus no templo","A perda e o encontro de Jesus no templo"],
-Dolorosos:["A agonia de Jesus no Horto","A flagelação de Jesus","A coroação de espinhos","Jesus carrega a cruz","A crucificação e morte de Jesus"],
-Gloriosos:["A ressurreição de Jesus","A ascensão de Jesus ao céu","A vinda do Espírito Santo","A assunção de Maria","A coroação de Maria no céu"],
-Luminosos:["O batismo de Jesus no Jordão","As bodas de Caná","O anúncio do Reino de Deus","A transfiguração de Jesus","A instituição da Eucaristia"]};
-const F={Gozosos:["Lc 1,26-38. Fruto: a humildade.","Lc 1,39-56. Fruto: a caridade com o próximo.","Lc 2,1-20. Fruto: o desapego.","Lc 2,22-40. Fruto: a obediência e a pureza.","Lc 2,41-52. Fruto: buscar sempre a Deus."],
-Dolorosos:["Mt 26,36-46. Fruto: o arrependimento dos pecados.","Jo 19,1. Fruto: a mortificação.","Mt 27,27-31. Fruto: a coragem.","Lc 23,26-32. Fruto: a paciência.","Jo 19,17-30. Fruto: o perdão e o amor."],
-Gloriosos:["Mt 28,1-10. Fruto: a fé.","At 1,6-11. Fruto: a esperança.","At 2,1-13. Fruto: os dons do Espírito Santo.","Lc 1,46-55. Fruto: a graça de uma boa morte.","Ap 12,1. Fruto: a confiança em Maria."],
-Luminosos:["Mt 3,13-17. Fruto: a fidelidade ao Batismo.","Jo 2,1-12. Fruto: a confiança em Maria.","Mc 1,14-15. Fruto: a conversão.","Mt 17,1-8. Fruto: a santidade.","Mt 26,26-29. Fruto: o amor à Eucaristia."]};
-const DIA=["Gloriosos","Gozosos","Dolorosos","Gloriosos","Luminosos","Dolorosos","Gozosos"];
-const O={
-cruz:["Sinal da Cruz","Pelo sinal da Santa Cruz, livrai-nos, Deus, nosso Senhor, dos nossos inimigos. Em nome do Pai, e do Filho, e do Espírito Santo. Amém."],
-ofer:["Oferecimento","Divino Jesus, nós Vos oferecemos este terço que vamos rezar, meditando nos mistérios da nossa Redenção. Concedei-nos, por intercessão da Virgem Maria, Mãe de Deus e nossa Mãe, as virtudes que nos são necessárias para bem rezá-lo e a graça de ganharmos as indulgências desta santa devoção.","Oferecemos particularmente, em desagravo dos pecados cometidos contra o Santíssimo Coração de Jesus e Imaculado Coração de Maria, pela paz do mundo, pela conversão dos pecadores, pelas almas do Purgatório, pelas intenções do Santo Padre, pelo aumento e santificação do Clero, pelo nosso vigário, pela santificação das famílias, pelas missões, pelos doentes, pelos agonizantes, por todos aqueles que pediram nossas orações, pelo nosso país e por todas as nossas intenções particulares."],
-creio:["Creio","Creio em Deus Pai todo-poderoso, criador do céu e da terra. E em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo poder do Espírito Santo, nasceu da Virgem Maria, padeceu sob Pôncio Pilatos, foi crucificado, morto e sepultado. Desceu à mansão dos mortos, ressuscitou ao terceiro dia, subiu aos céus, está sentado à direita de Deus Pai todo-poderoso, donde há de vir a julgar os vivos e os mortos.","Creio no Espírito Santo, na santa Igreja Católica, na comunhão dos santos, na remissão dos pecados, na ressurreição da carne, na vida eterna. Amém."],
-pn:["Pai-Nosso","Pai nosso, que estais nos céus, santificado seja o vosso nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu.","O pão nosso de cada dia nos dai hoje; perdoai-nos as nossas ofensas, assim como nós perdoamos a quem nos tem ofendido; e não nos deixeis cair em tentação, mas livrai-nos do mal. Amém."],
-am:["Ave-Maria","Ave Maria, cheia de graça, o Senhor é convosco, bendita sois vós entre as mulheres, e bendito é o fruto do vosso ventre, Jesus.","Santa Maria, Mãe de Deus, rogai por nós pecadores, agora e na hora de nossa morte. Amém."],
-gl:["Glória","Glória ao Pai, e ao Filho, e ao Espírito Santo.","Como era no princípio, agora e sempre. Amém."],
-jesus:["Ó meu Jesus","Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o céu e socorrei principalmente as que mais precisarem."],
-jac:["Jaculatória","Ó Maria concebida sem pecado,","rogai por nós que recorremos a vós."],
-lad:["Ladainha de Nossa Senhora","Senhor, tende piedade de nós. Cristo, tende piedade de nós. Senhor, tende piedade de nós.\nSanta Maria, Santa Mãe de Deus, Santa Virgem das virgens,\nMãe de Jesus Cristo, Mãe da Igreja, Mãe da divina graça, Mãe puríssima, Mãe castíssima, Mãe imaculada, Mãe intacta, Mãe amável, Mãe admirável, Mãe do bom conselho, Mãe do Criador, Mãe do Salvador,\nVirgem prudentíssima, Virgem venerável, Virgem louvável, Virgem poderosa, Virgem benigna, Virgem fiel,\nEspelho de justiça, Sede de sabedoria, Causa da nossa alegria, Vaso espiritual, Vaso honorífico, Vaso insigne de devoção, Rosa mística, Torre de Davi, Torre de marfim, Casa de ouro, Arca da aliança, Porta do céu, Estrela da manhã,\nSaúde dos enfermos, Refúgio dos pecadores, Consoladora dos aflitos, Auxílio dos cristãos,\nRainha dos Anjos, dos Patriarcas, dos Profetas, dos Apóstolos, dos Mártires, dos Confessores, das Virgens, de Todos os Santos, concebida sem pecado original, elevada ao céu, do santo Rosário, da paz.\nCordeiro de Deus, que tirais o pecado do mundo,","A cada invocação: rogai por nós.\nAo Cordeiro de Deus: perdoai-nos, Senhor; ouvi-nos, Senhor; tende piedade de nós."],
-final:["Oração final","Oremos. Ó Deus, cujo Filho Unigênito, por sua vida, morte e ressurreição, nos obteve o prêmio da salvação eterna, concedei-nos, nós vos pedimos, que, meditando nestes mistérios do santíssimo Rosário da bem-aventurada Virgem Maria, imitemos o que contêm e alcancemos o que prometem. Por Cristo, nosso Senhor.","Amém."],
-agr:["Agradecimento","Infinitas graças vos damos, soberana Rainha, pelos benefícios que todos os dias recebemos de vossas mãos liberais. Dignai-vos, agora e para sempre, tomar-nos debaixo do vosso poderoso amparo, e para mais vos obrigar vos saudamos com uma Salve-Rainha."],
-salve:["Salve-Rainha","Salve, Rainha, Mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro mostrai-nos Jesus, bendito fruto do vosso ventre, ó clemente, ó piedosa, ó doce sempre Virgem Maria.","Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém."],
-fim:["Sinal da Cruz","Em nome do Pai, e do Filho, e do Espírito Santo. Amém."]};
-const $=id=>document.getElementById(id);
-let s={nomes:[],modo:"dezena",i:0,m:null,data:"",troca:{}};
-try{Object.assign(s,JSON.parse(localStorage.getItem("terco"))||{})}catch(e){}
-const hoje=new Date(),data=hoje.toDateString();
-if(s.data!==data){s.i=0;s.troca={};s.m=DIA[hoje.getDay()];s.data=data}
-let doc=null,pronto=false,fila=Promise.resolve(),rearm=false;
-let salaCodigo="", sincronizando=false, polling=null;
-const aviso=t=>$("net").textContent=t;
-const salva=()=>{
- try{localStorage.setItem("terco",JSON.stringify(s))}catch(e){}
- if(salaCodigo && pronto && !sincronizando){
-  const c=JSON.parse(JSON.stringify(s));
-  fila=fila.then(async()=>{
-   const {error}=await db.rpc("atualizar_sala",{p_codigo:salaCodigo,p_estado:c});
-   if(error) aviso("Falha ao sincronizar. Confira a conexão.");
-  }).catch(()=>aviso("Falha ao sincronizar. Confira a conexão."));
- }
+const SUPABASE_URL="https://hybnoyvuizthoynhxfex.supabase.co/rest/v1/";
+const SUPABASE_KEY="sb_publishable_hZqL1eLtwgvheRjxxwKhaw_eZlLxz96";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let codigo="";
+let token="";
+let participante=null;
+let estado=null;
+let listaParticipantes=[];
+let etapas=[];
+let timer=null;
+let atualizando=false;
+
+const misterios={
+gozosos:[
+"A anunciação do Anjo a Maria",
+"A visita de Maria a Isabel",
+"O nascimento de Jesus",
+"A apresentação do Menino Jesus no templo",
+"A perda e o encontro de Jesus no templo"
+],
+luminosos:[
+"O batismo de Jesus no Jordão",
+"A autorrevelação de Jesus nas bodas de Caná",
+"O anúncio do Reino de Deus",
+"A transfiguração de Jesus",
+"A instituição da Eucaristia"
+],
+dolorosos:[
+"A agonia de Jesus no Horto",
+"A flagelação de Jesus",
+"A coroação de espinhos",
+"Jesus carrega a cruz",
+"A crucificação e morte de Jesus"
+],
+gloriosos:[
+"A ressurreição de Jesus",
+"A ascensão de Jesus",
+"A vinda do Espírito Santo",
+"A assunção de Maria",
+"A coroação de Maria"
+]
 };
-function passos(){
- const p=[];const add=(k,parte,d,n)=>p.push({k,parte,d,n});
- ["cruz","ofer","creio","pn"].forEach(k=>add(k,"Início",0));
- for(let n=1;n<=3;n++)add("am","Início",0,n);
- add("gl","Início",0);
- M[s.m].forEach((t,x)=>{const d=x+1,parte=d+"º mistério: "+t;
-  add("mist",parte,d);add("pn",parte,d);
-  for(let n=1;n<=10;n++)add("am",parte,d,n);
-  add("gl",parte,d);add("jesus",parte,d);add("jac",parte,d)});
- ["agr","salve","lad","final","fim"].forEach(k=>add(k,"Encerramento",6));
- let v=-1,ant="";
- p.forEach(q=>{const bloco=s.modo==="dezena"?"d"+q.d:s.modo==="oracao"&&q.k==="am"?"am"+q.d:null;
-  if(bloco===null||bloco!==ant)v++;ant=bloco;q.v=v});
- return p;
+
+const oracoes={
+sinal:"Em nome do Pai, do Filho e do Espírito Santo. Amém.",
+oferecimento:"Divino Jesus, nós vos oferecemos este terço que vamos rezar, meditando nos mistérios da nossa redenção. Concedei-nos, pela intercessão de Maria, vossa Mãe Santíssima, as virtudes necessárias para bem rezá-lo e a graça de ganharmos as indulgências desta santa devoção. Amém.",
+credo:"Creio em Deus Pai todo-poderoso, criador do céu e da terra; e em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo poder do Espírito Santo; nasceu da Virgem Maria; padeceu sob Pôncio Pilatos, foi crucificado, morto e sepultado; desceu à mansão dos mortos; ressuscitou ao terceiro dia; subiu aos céus; está sentado à direita de Deus Pai todo-poderoso, donde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo, na santa Igreja Católica, na comunhão dos santos, na remissão dos pecados, na ressurreição da carne e na vida eterna. Amém.",
+pai:"Pai nosso que estais nos céus, santificado seja o vosso nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje; perdoai-nos as nossas ofensas, assim como nós perdoamos a quem nos tem ofendido; e não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.",
+ave:"Ave Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres e bendito é o fruto do vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.",
+gloria:"Glória ao Pai, ao Filho e ao Espírito Santo. Como era no princípio, agora e sempre. Amém.",
+fatima:"Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o céu e socorrei principalmente as que mais precisarem.",
+agradecimento:"Infinitas graças vos damos, soberana Rainha, pelos benefícios que todos os dias recebemos de vossas mãos liberais. Dignai-vos agora e para sempre tomar-nos debaixo do vosso poderoso amparo e, para mais vos agradecer, vos saudamos com uma Salve-Rainha.",
+salve:"Salve, Rainha, mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro, mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém."
+};
+
+function mensagem(t){
+ document.getElementById("mensagem").textContent=t||"";
 }
-const nomeDe=(q,i)=>s.troca[i]??(s.nomes.length?s.nomes[q.v%s.nomes.length]:"Todos");
-function tela(rezando){
- $("setup").hidden=rezando;$("reza").hidden=!rezando;
- $("continuar").hidden=!s.i;$("continuar").textContent="Acompanhar o terço";
- rearm=false;$("comecar").textContent=s.i?"Recomeçar do início":"Começar o terço";$("mist").value=s.m;$("modo").value=s.modo;
- $("lista").replaceChildren(...s.nomes.map((n,i)=>{const li=document.createElement("li"),b=document.createElement("button");li.textContent=n;b.textContent="Remover";b.onclick=()=>{s.nomes.splice(i,1);s.troca={};salva();tela(false)};li.append(b);return li}));
- if(!rezando)return;
- const p=passos();s.i=Math.min(s.i,p.length-1);
- const q=p[s.i],o=q.k==="mist"?["Anúncio do mistério",q.parte+".\n\n"+F[s.m][q.d-1]]:O[q.k];
- const emDezena=q.d>=1&&q.d<=5;
- $("misterioAtual").hidden=!emDezena;
- if(emDezena){$("nomeMisterio").textContent=(q.d)+"º mistério: "+M[s.m][q.d-1];$("meditacaoMisterio").textContent=F[s.m][q.d-1];}
- $("parte").textContent=q.parte;
- $("titulo").textContent=o[0]+(q.n?" "+q.n+" de "+(q.d?10:3):"");
- $("contas").hidden=!q.n;
- $("contas").innerHTML=q.n?Array.from({length:q.d?10:3},(_,x)=>`<i class="${x<q.n?"f":""}"></i>`).join(""):"";
- $("quem").textContent=nomeDe(q,s.i);
- $("prox").textContent=p[s.i+1]?"Depois: "+nomeDe(p[s.i+1],s.i+1):"Última oração";
- $("t1").textContent=o[1];$("t2").textContent=o[2]||"";$("t2").hidden=!o[2];
- $("troca").replaceChildren(...[...new Set([nomeDe(q,s.i),...s.nomes,"Todos"])].map(n=>new Option(n)));
- $("prog").max=p.length;$("prog").value=s.i+1;
- $("volta").disabled=!s.i;
- $("avanca").textContent=s.i===p.length-1?"Terminar":"Próxima";
-}
-$("dia").textContent=hoje.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+": hoje são os mistérios "+DIA[hoje.getDay()].toLowerCase()+".";
-Object.keys(M).forEach(k=>$("mist").add(new Option("Mistérios "+k.toLowerCase()+(k===DIA[hoje.getDay()]?" (de hoje)":""),k)));
-$("mist").value=s.m;$("modo").value=s.modo;
-$("mist").onchange=e=>{s.m=e.target.value;s.i=0;s.troca={};salva();tela(false)};
-$("modo").onchange=e=>{s.modo=e.target.value;s.troca={};salva()};
-// Configure estas duas informações depois de criar o projeto no Supabase.
-const SUPABASE_URL = "https://aamcdrwnukmrvgkictnn.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhbWNkcndudWttcnZna2ljdG5uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1OTI0MzYsImV4cCI6MjExNDE2ODQzNn0.cpNrISj1j1h2kLKzwBzC13hUgN1zWLSC7U9OP-NMobQ";
-let db=null;
-if(!SUPABASE_URL.startsWith("COLE_") && !SUPABASE_ANON_KEY.startsWith("COLE_")){
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- aviso("Pronto para criar ou entrar em uma sala.");
-}else{
- aviso("Falta configurar a conexão online para publicar.");
-}
-function codigoAleatorio(){
- const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";
- for(let i=0;i<8;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+
+function gerarCodigo(){
+ const caracteres="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ let c="";
+ for(let i=0;i<8;i++)c+=caracteres[Math.floor(Math.random()*caracteres.length)];
  return c;
 }
-function mostrarSala(){
- $("codigoAtual").hidden=!salaCodigo;
- $("codigoAtual").textContent=salaCodigo?"Código desta sala: "+salaCodigo:"";
- $("salaStatus").textContent=salaCodigo?"Sala conectada. Compartilhe o código com o grupo.":"Crie uma sala ou entre com o código compartilhado.";
+
+function montarEtapas(){
+ etapas=[];
+ etapas.push({titulo:"Sinal da Cruz",texto:oracoes.sinal,grupo:0});
+ etapas.push({titulo:"Oferecimento",texto:oracoes.oferecimento,grupo:0});
+ etapas.push({titulo:"Creio",texto:oracoes.credo,grupo:0});
+ etapas.push({titulo:"Pai Nosso",texto:oracoes.pai,grupo:0});
+ for(let i=0;i<3;i++)etapas.push({titulo:"Ave Maria",texto:oracoes.ave,grupo:0});
+ etapas.push({titulo:"Glória ao Pai",texto:oracoes.gloria,grupo:0});
+
+ for(let d=1;d<=5;d++){
+  etapas.push({titulo:"Pai Nosso",texto:oracoes.pai,grupo:d});
+  for(let a=0;a<10;a++)etapas.push({titulo:"Ave Maria",texto:oracoes.ave,grupo:d});
+  etapas.push({titulo:"Glória ao Pai",texto:oracoes.gloria,grupo:d});
+  etapas.push({titulo:"Ó meu Jesus",texto:oracoes.fatima,grupo:d});
+ }
+ etapas.push({titulo:"Agradecimento",texto:oracoes.agradecimento,grupo:6});
+ etapas.push({titulo:"Salve-Rainha",texto:oracoes.salve,grupo:6});
 }
-async function carregarSala(codigo){
- if(!db){aviso("A conexão online ainda não foi configurada.");return}
- codigo=codigo.trim().toUpperCase();
- if(!/^[A-HJ-NP-Z2-9]{8}$/.test(codigo)){aviso("Digite um código válido de 8 caracteres.");return}
- const {data,error}=await db.rpc("consultar_sala",{p_codigo:codigo});
- if(error || !data){aviso("Sala não encontrada. Confira o código.");return}
- salaCodigo=codigo;s= {...data.estado};pronto=true;
- localStorage.setItem("terco",JSON.stringify(s));
- mostrarSala();aviso("Conectado à sala. Sincronização automática ativa.");
- tela(!$("reza").hidden);
- if(polling)clearInterval(polling);
- polling=setInterval(async()=>{
-  if(!salaCodigo || !db)return;
-  const {data,error}=await db.rpc("consultar_sala",{p_codigo:salaCodigo});
-  if(!error && data && !sincronizando){
-   const remoto=data.estado;
-   if(JSON.stringify(remoto)!==JSON.stringify(s)){
-    sincronizando=true;s={...remoto};localStorage.setItem("terco",JSON.stringify(s));
-    tela(!$("reza").hidden);sincronizando=false;
+
+function mostrarInicio(){
+ document.getElementById("inicio").classList.remove("hidden");
+ document.getElementById("sala").classList.add("hidden");
+}
+
+async function criarSala(){
+ const nome=document.getElementById("nomeCriar").value.trim();
+ if(!nome)return mensagem("Informe seu nome.");
+ const botao=document.getElementById("btnCriar");
+ botao.disabled=true;
+ try{
+  let c=gerarCodigo();
+  let resultado=await db.rpc("criar_sala",{p_codigo:c,p_nome:nome});
+  if(resultado.error)throw resultado.error;
+  codigo=resultado.data.codigo;
+  token=resultado.data.token;
+  localStorage.setItem("conta_token_"+codigo,token);
+  await entrarNaTela();
+ }catch(e){mensagem(e.message||"Não foi possível criar a sala.");}
+ finally{botao.disabled=false;}
+}
+
+async function entrarSala(){
+ const c=document.getElementById("codigoEntrar").value.trim().toUpperCase();
+ const nome=document.getElementById("nomeEntrar").value.trim();
+ if(!c||!nome)return mensagem("Informe o código e seu nome.");
+ const botao=document.getElementById("btnEntrar");
+ botao.disabled=true;
+ try{
+  codigo=c;
+  const tokenSalvo=localStorage.getItem("conta_token_"+codigo);
+  if(tokenSalvo){
+   token=tokenSalvo;
+   const consulta=await db.rpc("consultar_sala",{p_codigo:codigo,p_token:token});
+   if(!consulta.error){
+    participante=consulta.data.participante;
+    await entrarNaTela(consulta.data);
+    return;
    }
   }
- },1200);
+  const resultado=await db.rpc("entrar_sala",{p_codigo:codigo,p_nome:nome});
+  if(resultado.error)throw resultado.error;
+  token=resultado.data.token;
+  participante={
+   id:resultado.data.id,
+   nome:resultado.data.nome,
+   administrador:resultado.data.administrador
+  };
+  localStorage.setItem("conta_token_"+codigo,token);
+  await entrarNaTela();
+ }catch(e){mensagem(e.message||"Não foi possível entrar na sala.");}
+ finally{botao.disabled=false;}
 }
-$("criarSala").onclick=async()=>{
- if(!db){aviso("A conexão online ainda não foi configurada.");return}
- const codigo=codigoAleatorio();
- const {error}=await db.rpc("criar_sala",{p_codigo:codigo,p_estado:s});
- if(error){aviso("Não foi possível criar a sala. Tente novamente.");return}
- await carregarSala(codigo);
-};
-$("entrarSala").onsubmit=async e=>{e.preventDefault();await carregarSala($("codigoSala").value)};
-mostrarSala();
 
-$("add").onsubmit=e=>{e.preventDefault();const n=$("nome").value.trim();if(n&&!s.nomes.includes(n)){s.nomes.push(n);s.troca={};salva();tela(false)}$("nome").value=""};
-const ir=()=>{salva();tela(true);scrollTo(0,0)};
-$("comecar").onclick=()=>{if(s.i&&!rearm){rearm=true;$("comecar").textContent="Toque de novo para recomeçar";return}s.i=0;s.troca={};ir()};
-$("continuar").onclick=ir;
-$("sair").onclick=()=>tela(false);
-$("volta").onclick=()=>{s.i--;ir()};
-$("avanca").onclick=()=>{if(s.i===passos().length-1){s.i=0;s.troca={};salva();tela(false)}else{s.i++;ir()}};
-$("troca").onchange=e=>{s.troca[s.i]=e.target.value;salva();tela(true)};
-tela(false);
-</script></body></html>
+async function entrarNaTela(dados=null){
+ document.getElementById("inicio").classList.add("hidden");
+ document.getElementById("sala").classList.remove("hidden");
+ document.getElementById("codigoTela").textContent=codigo;
+ montarEtapas();
+
+ if(dados){
+  estado=dados.estado;
+  participante=dados.participante;
+  listaParticipantes=dados.participantes||[];
+  atualizarTela();
+ }else{
+  await consultarSala();
+ }
+
+ if(timer)clearInterval(timer);
+ timer=setInterval(consultarSala,2000);
+}
+
+async function consultarSala(){
+ if(!codigo||!token||atualizando)return;
+ try{
+  const {data,error}=await db.rpc("consultar_sala",{
+   p_codigo:codigo,
+   p_token:token
+  });
+  if(error)throw error;
+  if(!data)return;
+  const indiceAnterior=estado?.i;
+  estado=data.estado;
+  participante=data.participante;
+  listaParticipantes=data.participantes||[];
+  atualizarTela();
+  if(indiceAnterior!==undefined&&indiceAnterior!==estado.i){
+   mensagem("A oração foi atualizada.");
+  }
+ }catch(e){
+  mensagem(e.message||"Erro ao atualizar a sala.");
+ }
+}
+
+function atualizarTela(){
+ document.getElementById("codigoTela").textContent=codigo;
+ document.getElementById("meuPerfil").textContent=
+  "Conectado como "+participante.nome+
+  (participante.administrador?" (administrador)":"");
+
+ document.getElementById("participantes").innerHTML=
+  listaParticipantes.map(p=>
+   `<div class="person">${escapar(p.nome)}${p.administrador?" · Administrador":""}</div>`
+  ).join("");
+
+ const admin=participante.administrador;
+ document.getElementById("configuracao").classList.toggle("hidden",!admin);
+ document.getElementById("misterio").value=estado.m||"gozosos";
+ document.getElementById("modo").value=estado.modo||"dezena";
+
+ if(estado.i===undefined||estado.i===null){
+  document.getElementById("rezo").classList.add("hidden");
+  return;
+ }
+ if(estado.i===0){
+  document.getElementById("configuracao").classList.toggle("hidden",!admin);
+ }
+ mostrarEtapa();
+}
+
+function escapar(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+async function copiarCodigo(){
+ try{
+  await navigator.clipboard.writeText(codigo);
+  mensagem("Código copiado!");
+ }catch(e){mensagem("Não foi possível copiar o código.");}
+}
+
+async function comecar(){
+ if(!participante?.administrador)return mensagem("Somente o administrador pode configurar o terço.");
+ atualizando=true;
+ try{
+  const {data,error}=await db.rpc("configurar_sala",{
+   p_codigo:codigo,
+   p_token:token,
+   p_misterio:document.getElementById("misterio").value,
+   p_modo:document.getElementById("modo").value
+  });
+  if(error)throw error;
+  estado=data;
+  mostrarEtapa();
+  mensagem("Terço iniciado.");
+ }catch(e){mensagem(e.message||"Não foi possível iniciar.");}
+ finally{atualizando=false;}
+}
+
+function indiceResponsavel(indice){
+ const admin=listaParticipantes.find(p=>p.administrador);
+ if(!admin)return null;
+
+ if(indice<8||indice>=73)return admin.id;
+
+ const modo=estado.modo||"dezena";
+ const dezena=Math.floor((indice-8)/13);
+ const dentro=(indice-8)%13;
+ let posicao;
+
+ if(modo==="dezena"){
+  posicao=dezena;
+ }else if(modo==="oracao"){
+  posicao=dezena*13+dentro;
+ }else{
+  posicao=dentro>=1&&dentro<=10
+   ?dezena*10+(dentro-1)
+   :dezena;
+ }
+
+ if(!listaParticipantes.length)return null;
+ return listaParticipantes[posicao%listaParticipantes.length].id;
+}
+
+function mostrarEtapa(){
+ if(!etapas.length)montarEtapas();
+ const i=Math.max(0,Math.min(Number(estado.i)||0,etapas.length-1));
+ const q=etapas[i];
+ const nomes=misterios[estado.m]||misterios.gozosos;
+
+ document.getElementById("rezo").classList.remove("hidden");
+ document.getElementById("contador").textContent=`Etapa ${i+1} de ${etapas.length}`;
+ document.getElementById("barra").style.width=((i+1)/etapas.length*100)+"%";
+ document.getElementById("titulo").textContent=q.titulo;
+ document.getElementById("texto").textContent=q.texto;
+
+ document.getElementById("nomeMisterio").textContent=
+  q.grupo>0&&q.grupo<=5
+   ?`Mistério ${q.grupo}: ${nomes[q.grupo-1]}`
+   :"";
+
+ const dono=listaParticipantes.find(p=>p.id===indiceResponsavel(i));
+ document.getElementById("responsavel").textContent=
+  dono?"Responsável: "+dono.nome:"Responsável: —";
+}
+
+async function mover(direcao){
+ if(atualizando)return;
+ atualizando=true;
+ try{
+  const {data,error}=await db.rpc("mover_sala",{
+   p_codigo:codigo,
+   p_token:token,
+   p_direcao:direcao
+  });
+  if(error)throw error;
+  estado=data;
+  mostrarEtapa();
+  mensagem("");
+ }catch(e){
+  mensagem(e.message||"Não foi possível mudar a etapa.");
+ }finally{
+  atualizando=false;
+ }
+}
+</script>
+</body>
+</html>
