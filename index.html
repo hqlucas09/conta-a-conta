@@ -32,6 +32,7 @@ button:disabled{opacity:.4}
 </head>
 <body>
 <main>
+
 <h1>Conta a Conta</h1>
 <p class="sub">Um só coração, muitas vozes.</p>
 
@@ -42,6 +43,7 @@ button:disabled{opacity:.4}
   <input id="nomeCriar" maxlength="30" placeholder="Seu nome">
   <button id="btnCriar" onclick="criarSala()">Criar sala</button>
  </div>
+
  <div class="card">
   <h3>Entrar em uma sala</h3>
   <input id="codigoEntrar" maxlength="8" placeholder="Código da sala">
@@ -51,6 +53,7 @@ button:disabled{opacity:.4}
 </section>
 
 <section id="sala" class="hidden">
+
  <div class="card">
   <p class="small">CÓDIGO DA SALA</p>
   <div class="code" id="codigoTela"></div>
@@ -64,9 +67,10 @@ button:disabled{opacity:.4}
   <div id="participantes"></div>
  </div>
 
- <div class="card" id="configuracao">
+ <div class="card hidden" id="configuracao">
   <h3>Preparar o terço</h3>
   <p class="small">Escolha os mistérios e como as orações serão divididas.</p>
+
   <label>Mistérios</label>
   <select id="misterio">
    <option value="gozosos">Gozosos — segunda e sábado</option>
@@ -74,13 +78,15 @@ button:disabled{opacity:.4}
    <option value="dolorosos">Dolorosos — terça e sexta</option>
    <option value="gloriosos">Gloriosos — quarta-feira e domingo</option>
   </select>
+
   <label>Divisão das orações</label>
   <select id="modo">
    <option value="dezena">Uma pessoa por dezena</option>
    <option value="oracao">Uma pessoa por oração</option>
    <option value="ave">Uma pessoa por Ave-Maria</option>
   </select>
-  <button onclick="comecar()">Começar o terço</button>
+
+  <button id="btnComecar" onclick="comecar()">Começar o terço</button>
  </div>
 
  <div class="card hidden" id="rezo">
@@ -95,14 +101,30 @@ button:disabled{opacity:.4}
    <button onclick="mover(1)">Próxima</button>
   </div>
  </div>
+
 </section>
+
 <p id="mensagem"></p>
 </main>
 
 <script>
+/* =================================================
+   CONFIGURAÇÃO DO SUPABASE
+   ================================================= */
+
 const SUPABASE_URL="https://aamcdrwnukmrvgkictnn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_hZqL1eLtwgvheRjxxwKhaw_eZlLxz96";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* COLE AQUI SUA CHAVE PUBLISHABLE ATUAL */
+const SUPABASE_KEY="sb_publishable_hZqL1eLtwgvheRjxxwKhaw_eZlLxz96";
+
+const db=window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+/* =================================================
+   VARIÁVEIS
+   ================================================= */
 
 let codigo="";
 let token="";
@@ -112,6 +134,10 @@ let listaParticipantes=[];
 let etapas=[];
 let timer=null;
 let atualizando=false;
+
+/* =================================================
+   MISTÉRIOS
+   ================================================= */
 
 const misterios={
 gozosos:[
@@ -144,17 +170,33 @@ gloriosos:[
 ]
 };
 
+/* =================================================
+   ORAÇÕES
+   ================================================= */
+
 const oracoes={
 sinal:"Em nome do Pai, do Filho e do Espírito Santo. Amém.",
+
 oferecimento:"Divino Jesus, nós vos oferecemos este terço que vamos rezar, meditando nos mistérios da nossa redenção. Concedei-nos, pela intercessão de Maria, vossa Mãe Santíssima, as virtudes necessárias para bem rezá-lo e a graça de ganharmos as indulgências desta santa devoção. Amém.",
+
 credo:"Creio em Deus Pai todo-poderoso, criador do céu e da terra; e em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo poder do Espírito Santo; nasceu da Virgem Maria; padeceu sob Pôncio Pilatos, foi crucificado, morto e sepultado; desceu à mansão dos mortos; ressuscitou ao terceiro dia; subiu aos céus; está sentado à direita de Deus Pai todo-poderoso, donde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo, na santa Igreja Católica, na comunhão dos santos, na remissão dos pecados, na ressurreição da carne e na vida eterna. Amém.",
+
 pai:"Pai nosso que estais nos céus, santificado seja o vosso nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje; perdoai-nos as nossas ofensas, assim como nós perdoamos a quem nos tem ofendido; e não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.",
+
 ave:"Ave Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres e bendito é o fruto do vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.",
+
 gloria:"Glória ao Pai, ao Filho e ao Espírito Santo. Como era no princípio, agora e sempre. Amém.",
+
 fatima:"Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o céu e socorrei principalmente as que mais precisarem.",
+
 agradecimento:"Infinitas graças vos damos, soberana Rainha, pelos benefícios que todos os dias recebemos de vossas mãos liberais. Dignai-vos agora e para sempre tomar-nos debaixo do vosso poderoso amparo e, para mais vos agradecer, vos saudamos com uma Salve-Rainha.",
+
 salve:"Salve, Rainha, mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro, mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém."
 };
+
+/* =================================================
+   MENSAGENS E UTILITÁRIOS
+   ================================================= */
 
 function mensagem(t){
  document.getElementById("mensagem").textContent=t||"";
@@ -163,126 +205,323 @@ function mensagem(t){
 function gerarCodigo(){
  const caracteres="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  let c="";
- for(let i=0;i<8;i++)c+=caracteres[Math.floor(Math.random()*caracteres.length)];
+ for(let i=0;i<8;i++){
+  c+=caracteres[Math.floor(Math.random()*caracteres.length)];
+ }
  return c;
 }
 
+function escapar(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
+
+/* =================================================
+   MONTAGEM DAS ETAPAS
+   Total: 75 etapas
+   ================================================= */
+
 function montarEtapas(){
  etapas=[];
- etapas.push({titulo:"Sinal da Cruz",texto:oracoes.sinal,grupo:0});
- etapas.push({titulo:"Oferecimento",texto:oracoes.oferecimento,grupo:0});
- etapas.push({titulo:"Creio",texto:oracoes.credo,grupo:0});
- etapas.push({titulo:"Pai Nosso",texto:oracoes.pai,grupo:0});
- for(let i=0;i<3;i++)etapas.push({titulo:"Ave Maria",texto:oracoes.ave,grupo:0});
- etapas.push({titulo:"Glória ao Pai",texto:oracoes.gloria,grupo:0});
+
+ etapas.push({
+  titulo:"Sinal da Cruz",
+  texto:oracoes.sinal,
+  grupo:0
+ });
+
+ etapas.push({
+  titulo:"Oferecimento",
+  texto:oracoes.oferecimento,
+  grupo:0
+ });
+
+ etapas.push({
+  titulo:"Creio",
+  texto:oracoes.credo,
+  grupo:0
+ });
+
+ etapas.push({
+  titulo:"Pai Nosso",
+  texto:oracoes.pai,
+  grupo:0
+ });
+
+ for(let i=0;i<3;i++){
+  etapas.push({
+   titulo:"Ave Maria",
+   texto:oracoes.ave,
+   grupo:0
+  });
+ }
+
+ etapas.push({
+  titulo:"Glória ao Pai",
+  texto:oracoes.gloria,
+  grupo:0
+ });
 
  for(let d=1;d<=5;d++){
-  etapas.push({titulo:"Pai Nosso",texto:oracoes.pai,grupo:d});
-  for(let a=0;a<10;a++)etapas.push({titulo:"Ave Maria",texto:oracoes.ave,grupo:d});
-  etapas.push({titulo:"Glória ao Pai",texto:oracoes.gloria,grupo:d});
-  etapas.push({titulo:"Ó meu Jesus",texto:oracoes.fatima,grupo:d});
+
+  etapas.push({
+   titulo:"Pai Nosso",
+   texto:oracoes.pai,
+   grupo:d
+  });
+
+  for(let a=0;a<10;a++){
+   etapas.push({
+    titulo:"Ave Maria",
+    texto:oracoes.ave,
+    grupo:d
+   });
+  }
+
+  etapas.push({
+   titulo:"Glória ao Pai",
+   texto:oracoes.gloria,
+   grupo:d
+  });
+
+  etapas.push({
+   titulo:"Ó meu Jesus",
+   texto:oracoes.fatima,
+   grupo:d
+  });
  }
- etapas.push({titulo:"Agradecimento",texto:oracoes.agradecimento,grupo:6});
- etapas.push({titulo:"Salve-Rainha",texto:oracoes.salve,grupo:6});
+
+ etapas.push({
+  titulo:"Agradecimento",
+  texto:oracoes.agradecimento,
+  grupo:6
+ });
+
+ etapas.push({
+  titulo:"Salve-Rainha",
+  texto:oracoes.salve,
+  grupo:6
+ });
 }
 
-function mostrarInicio(){
- document.getElementById("inicio").classList.remove("hidden");
- document.getElementById("sala").classList.add("hidden");
-}
+/* =================================================
+   CRIAR SALA
+   ================================================= */
 
 async function criarSala(){
+
  const nome=document.getElementById("nomeCriar").value.trim();
- if(!nome)return mensagem("Informe seu nome.");
+
+ if(!nome){
+  mensagem("Informe seu nome.");
+  return;
+ }
+
  const botao=document.getElementById("btnCriar");
  botao.disabled=true;
+ mensagem("Criando sala...");
+
  try{
-  let c=gerarCodigo();
-  let resultado=await db.rpc("criar_sala",{p_codigo:c,p_nome:nome});
-  if(resultado.error)throw resultado.error;
-  codigo=resultado.data.codigo;
-  token=resultado.data.token;
+
+  const novoCodigo=gerarCodigo();
+
+  const {data,error}=await db.rpc("criar_sala",{
+   p_codigo:novoCodigo,
+   p_nome:nome
+  });
+
+  if(error)throw error;
+  if(!data||!data.token||!data.participante||!data.estado){
+   throw new Error("O Supabase retornou uma resposta incompleta.");
+  }
+
+  codigo=novoCodigo;
+  token=data.token;
+  participante=data.participante;
+  estado=data.estado;
+  listaParticipantes=[data.participante];
+
   localStorage.setItem("conta_token_"+codigo,token);
-  await entrarNaTela();
- }catch(e){mensagem(e.message||"Não foi possível criar a sala.");}
- finally{botao.disabled=false;}
+
+  await entrarNaTela({
+   estado:data.estado,
+   participante:data.participante,
+   participantes:[data.participante]
+  });
+
+  mensagem("Sala criada com sucesso!");
+
+ }catch(e){
+
+  mensagem("Erro ao criar sala: "+(e.message||"Erro desconhecido."));
+
+ }finally{
+  botao.disabled=false;
+ }
 }
 
+/* =================================================
+   ENTRAR EM SALA
+   ================================================= */
+
 async function entrarSala(){
+
  const c=document.getElementById("codigoEntrar").value.trim().toUpperCase();
  const nome=document.getElementById("nomeEntrar").value.trim();
- if(!c||!nome)return mensagem("Informe o código e seu nome.");
+
+ if(!c||!nome){
+  mensagem("Informe o código e seu nome.");
+  return;
+ }
+
  const botao=document.getElementById("btnEntrar");
  botao.disabled=true;
+ mensagem("Entrando na sala...");
+
  try{
+
   codigo=c;
+
   const tokenSalvo=localStorage.getItem("conta_token_"+codigo);
+
+  /* Tenta recuperar a identificação anterior */
   if(tokenSalvo){
-   token=tokenSalvo;
-   const consulta=await db.rpc("consultar_sala",{p_codigo:codigo,p_token:token});
-   if(!consulta.error){
-    participante=consulta.data.participante;
+
+   const consulta=await db.rpc("consultar_sala",{
+    p_codigo:codigo,
+    p_token:tokenSalvo
+   });
+
+   if(!consulta.error&&consulta.data){
+
+    token=tokenSalvo;
+
     await entrarNaTela(consulta.data);
+
+    mensagem("Vc voltou para a sala!");
     return;
    }
   }
-  const resultado=await db.rpc("entrar_sala",{p_codigo:codigo,p_nome:nome});
-  if(resultado.error)throw resultado.error;
-  token=resultado.data.token;
-  participante={
-   id:resultado.data.id,
-   nome:resultado.data.nome,
-   administrador:resultado.data.administrador
-  };
+
+  /* Se não existe token válido, cadastra participante */
+  const {data,error}=await db.rpc("entrar_sala",{
+   p_codigo:codigo,
+   p_nome:nome
+  });
+
+  if(error)throw error;
+
+  if(!data||!data.token||!data.participante||!data.estado){
+   throw new Error("O Supabase retornou uma resposta incompleta.");
+  }
+
+  token=data.token;
+  participante=data.participante;
+  estado=data.estado;
+
   localStorage.setItem("conta_token_"+codigo,token);
-  await entrarNaTela();
- }catch(e){mensagem(e.message||"Não foi possível entrar na sala.");}
- finally{botao.disabled=false;}
+
+  await entrarNaTela({
+   estado:data.estado,
+   participante:data.participante,
+   participantes:data.estado.nomes
+    ? data.estado.nomes.map((n,i)=>({
+       nome:n,
+       administrador:i===0
+      }))
+    : [data.participante]
+  });
+
+  /* Atualiza a lista real de participantes pelo servidor */
+  await consultarSala();
+
+  mensagem("Vc entrou na sala!");
+
+ }catch(e){
+
+  mensagem("Erro ao entrar: "+(e.message||"Erro desconhecido."));
+
+ }finally{
+  botao.disabled=false;
+ }
 }
 
+/* =================================================
+   ABRIR TELA DA SALA
+   ================================================= */
+
 async function entrarNaTela(dados=null){
+
  document.getElementById("inicio").classList.add("hidden");
  document.getElementById("sala").classList.remove("hidden");
+
  document.getElementById("codigoTela").textContent=codigo;
+
  montarEtapas();
 
  if(dados){
+
   estado=dados.estado;
   participante=dados.participante;
   listaParticipantes=dados.participantes||[];
+
   atualizarTela();
+
  }else{
+
   await consultarSala();
  }
 
  if(timer)clearInterval(timer);
+
  timer=setInterval(consultarSala,2000);
 }
 
+/* =================================================
+   CONSULTAR E SINCRONIZAR SALA
+   ================================================= */
+
 async function consultarSala(){
+
  if(!codigo||!token||atualizando)return;
+
  try{
+
   const {data,error}=await db.rpc("consultar_sala",{
    p_codigo:codigo,
    p_token:token
   });
+
   if(error)throw error;
   if(!data)return;
-  const indiceAnterior=estado?.i;
+
   estado=data.estado;
   participante=data.participante;
   listaParticipantes=data.participantes||[];
+
   atualizarTela();
-  if(indiceAnterior!==undefined&&indiceAnterior!==estado.i){
-   mensagem("A oração foi atualizada.");
-  }
+
  }catch(e){
-  mensagem(e.message||"Erro ao atualizar a sala.");
+
+  mensagem("Erro ao atualizar: "+(e.message||"Erro desconhecido."));
  }
 }
 
+/* =================================================
+   ATUALIZAR INTERFACE
+   ================================================= */
+
 function atualizarTela(){
+
+ if(!estado||!participante)return;
+
  document.getElementById("codigoTela").textContent=codigo;
+
  document.getElementById("meuPerfil").textContent=
   "Conectado como "+participante.nome+
   (participante.administrador?" (administrador)":"");
@@ -292,87 +531,170 @@ function atualizarTela(){
    `<div class="person">${escapar(p.nome)}${p.administrador?" · Administrador":""}</div>`
   ).join("");
 
- const admin=participante.administrador;
- document.getElementById("configuracao").classList.toggle("hidden",!admin);
+ const admin=participante.administrador===true;
+ const iniciado=!!estado.m;
+
+ /* Configuração só aparece antes de iniciar */
+ document.getElementById("configuracao").classList.toggle(
+  "hidden",
+  !admin||iniciado
+ );
+
  document.getElementById("misterio").value=estado.m||"gozosos";
  document.getElementById("modo").value=estado.modo||"dezena";
 
- if(estado.i===undefined||estado.i===null){
+ /* Antes do início, esconde a tela de oração */
+ if(!iniciado){
+
   document.getElementById("rezo").classList.add("hidden");
   return;
  }
- if(estado.i===0){
-  document.getElementById("configuracao").classList.toggle("hidden",!admin);
- }
+
+ document.getElementById("rezo").classList.remove("hidden");
+
  mostrarEtapa();
 }
 
-function escapar(s){
- return String(s).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
+/* =================================================
+   COPIAR CÓDIGO
+   ================================================= */
 
 async function copiarCodigo(){
+
  try{
+
   await navigator.clipboard.writeText(codigo);
   mensagem("Código copiado!");
- }catch(e){mensagem("Não foi possível copiar o código.");}
+
+ }catch(e){
+
+  mensagem("Não foi possível copiar o código.");
+ }
 }
 
+/* =================================================
+   INICIAR TERÇO
+   ================================================= */
+
 async function comecar(){
- if(!participante?.administrador)return mensagem("Somente o administrador pode configurar o terço.");
+
+ if(!participante?.administrador){
+  mensagem("Somente o administrador pode configurar o terço.");
+  return;
+ }
+
+ if(atualizando)return;
+
  atualizando=true;
+
+ const botao=document.getElementById("btnComecar");
+ botao.disabled=true;
+
  try{
+
   const {data,error}=await db.rpc("configurar_sala",{
    p_codigo:codigo,
    p_token:token,
    p_misterio:document.getElementById("misterio").value,
    p_modo:document.getElementById("modo").value
   });
+
   if(error)throw error;
+
   estado=data;
-  mostrarEtapa();
-  mensagem("Terço iniciado.");
- }catch(e){mensagem(e.message||"Não foi possível iniciar.");}
- finally{atualizando=false;}
+
+  atualizarTela();
+
+  mensagem("Terço iniciado!");
+
+ }catch(e){
+
+  mensagem("Erro ao iniciar: "+(e.message||"Erro desconhecido."));
+
+ }finally{
+
+  atualizando=false;
+  botao.disabled=false;
+ }
 }
 
+/* =================================================
+   RESPONSÁVEL POR CADA ETAPA
+   Mesma regra utilizada no SQL
+   ================================================= */
+
 function indiceResponsavel(indice){
+
  const admin=listaParticipantes.find(p=>p.administrador);
+
  if(!admin)return null;
 
- if(indice<8||indice>=73)return admin.id;
+ if(indice<8||indice>72){
+  return admin.id;
+ }
 
  const modo=estado.modo||"dezena";
+
  const dezena=Math.floor((indice-8)/13);
  const dentro=(indice-8)%13;
+
  let posicao;
 
  if(modo==="dezena"){
+
   posicao=dezena;
+
  }else if(modo==="oracao"){
+
   posicao=dezena*13+dentro;
+
+ }else if(modo==="ave"){
+
+  if(dentro>=1&&dentro<=10){
+   posicao=dezena*10+(dentro-1);
+  }else{
+   posicao=dezena;
+  }
+
  }else{
-  posicao=dentro>=1&&dentro<=10
-   ?dezena*10+(dentro-1)
-   :dezena;
+
+  return admin.id;
  }
 
  if(!listaParticipantes.length)return null;
+
  return listaParticipantes[posicao%listaParticipantes.length].id;
 }
 
+/* =================================================
+   MOSTRAR ORAÇÃO ATUAL
+   ================================================= */
+
 function mostrarEtapa(){
+
+ if(!estado||!estado.m)return;
+
  if(!etapas.length)montarEtapas();
- const i=Math.max(0,Math.min(Number(estado.i)||0,etapas.length-1));
+
+ const i=Math.max(
+  0,
+  Math.min(Number(estado.i)||0,etapas.length-1)
+ );
+
  const q=etapas[i];
+
  const nomes=misterios[estado.m]||misterios.gozosos;
 
  document.getElementById("rezo").classList.remove("hidden");
- document.getElementById("contador").textContent=`Etapa ${i+1} de ${etapas.length}`;
- document.getElementById("barra").style.width=((i+1)/etapas.length*100)+"%";
+
+ document.getElementById("contador").textContent=
+  `Etapa ${i+1} de ${etapas.length}`;
+
+ document.getElementById("barra").style.width=
+  ((i+1)/etapas.length*100)+"%";
+
  document.getElementById("titulo").textContent=q.titulo;
+
  document.getElementById("texto").textContent=q.texto;
 
  document.getElementById("nomeMisterio").textContent=
@@ -380,30 +702,68 @@ function mostrarEtapa(){
    ?`Mistério ${q.grupo}: ${nomes[q.grupo-1]}`
    :"";
 
- const dono=listaParticipantes.find(p=>p.id===indiceResponsavel(i));
+ const idResponsavel=indiceResponsavel(i);
+
+ const dono=listaParticipantes.find(
+  p=>p.id===idResponsavel
+ );
+
  document.getElementById("responsavel").textContent=
-  dono?"Responsável: "+dono.nome:"Responsável: —";
+  dono
+   ?"Responsável: "+dono.nome
+   :"Responsável: —";
 }
 
+/* =================================================
+   AVANÇAR E VOLTAR
+   A autorização é conferida pelo Supabase
+   ================================================= */
+
 async function mover(direcao){
+
  if(atualizando)return;
+
+ if(!estado||!estado.m){
+  mensagem("O terço ainda não foi iniciado.");
+  return;
+ }
+
  atualizando=true;
+
  try{
+
   const {data,error}=await db.rpc("mover_sala",{
    p_codigo:codigo,
    p_token:token,
    p_direcao:direcao
   });
+
   if(error)throw error;
+
   estado=data;
-  mostrarEtapa();
+
+  atualizarTela();
+
   mensagem("");
+
  }catch(e){
+
   mensagem(e.message||"Não foi possível mudar a etapa.");
+
  }finally{
+
   atualizando=false;
  }
 }
+
+/* =================================================
+   LIMPEZA AO FECHAR A PÁGINA
+   ================================================= */
+
+window.addEventListener("beforeunload",()=>{
+ if(timer)clearInterval(timer);
+});
+
 </script>
 </body>
 </html>
